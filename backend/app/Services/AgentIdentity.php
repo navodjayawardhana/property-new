@@ -4,9 +4,45 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class AgentIdentity
 {
+    public const DIRECTORY_CACHE_KEY = 'agents.directory.v1';
+
+    // Grouping every agent account is expensive, so the public directory is built once and reused for a few minutes.
+    // Each entry: the public profile plus the searchable fields of every account merged into it.
+    public static function directory(): array
+    {
+        return Cache::remember(self::DIRECTORY_CACHE_KEY, 300, function () {
+            $agents = User::where('role', 'agent')->where('is_blocked', false)
+                ->withCount(['properties' => fn ($query) => $query->where('status', '!=', 'inactive')])->orderBy('id')->get();
+
+            return self::groups($agents)->map(fn ($group) => [
+                'profile' => collect(self::profile($group))->toArray(),
+                'members' => $group->map(fn ($agent) => $agent->only(['id', 'slug', 'name', 'suburb', 'district', 'state', 'postcode']))->values()->all(),
+            ])->sortBy(fn ($entry) => $entry['profile']['name'], SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+        });
+    }
+
+    public static function directoryEntry(string $slug): ?array
+    {
+        foreach (self::directory() as $entry) {
+            foreach ($entry['members'] as $member) {
+                if ($member['slug'] === $slug || (string) $member['id'] === $slug) {
+                    return $entry;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static function forgetDirectory(): void
+    {
+        Cache::forget(self::DIRECTORY_CACHE_KEY);
+    }
+
     public static function name(?string $name): string
     {
         return mb_strtolower(preg_replace('/\s+/u', ' ', trim($name ?? '')));
