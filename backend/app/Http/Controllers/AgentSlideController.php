@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AgentSlide;
-use App\Models\User;
 use App\Services\AgentIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,12 +13,10 @@ class AgentSlideController extends Controller
     // GET /agents/{slug}/slides — public, returns active slides for an agent
     public function publicIndex(string $slug): JsonResponse
     {
-        $agents = User::where('role', 'agent')->where('is_blocked', false)->orderBy('id')->get();
-        $agent = $agents->first(fn ($agent) => $agent->slug === $slug || (string) $agent->id === $slug);
-        abort_unless($agent, 404);
-        $group = AgentIdentity::groups($agents)->first(fn ($group) => $group->contains('id', $agent->id));
+        $entry = AgentIdentity::directoryEntry($slug);
+        abort_unless($entry, 404);
 
-        $slides = AgentSlide::whereIn('user_id', $group->pluck('id'))
+        $slides = AgentSlide::whereIn('user_id', $entry['profile']['user_ids'])
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->orderBy('id')

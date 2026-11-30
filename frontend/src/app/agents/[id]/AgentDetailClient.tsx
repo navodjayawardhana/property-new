@@ -468,6 +468,11 @@ export default function AgentLandingPage({
                 <h1 className="text-xl sm:text-3xl md:text-5xl font-black text-white break-words leading-tight tracking-tight drop-shadow-lg">
                   {agent.name}
                 </h1>
+                {!!agent.aliases?.length && (
+                  <p className="text-white/70 text-sm mt-2 break-words">
+                    Also listed as: {agent.aliases.join(", ")}
+                  </p>
+                )}
                 {(agent.district || agent.state) && (
                   <p className="text-white/70 text-sm flex items-center gap-1 mt-2">
                     <MapPin size={13} className="shrink-0" />

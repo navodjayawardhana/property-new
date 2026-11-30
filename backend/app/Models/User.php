@@ -54,6 +54,9 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        // Keep the cached public agent directory in step with account changes.
+        static::saved(fn () => AgentIdentity::forgetDirectory());
+        static::deleted(fn () => AgentIdentity::forgetDirectory());
         static::saving(function (User $user) {
             if ($user->exists && ! $user->isDirty(['name', 'email', 'phone', 'role'])) {
                 return;
@@ -86,6 +89,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_blocked' => 'boolean',
+            'listing_reminder_sent_at' => 'datetime',
         ];
     }
 

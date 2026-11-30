@@ -7,11 +7,11 @@ use App\Mail\OtpNotification;
 use App\Models\User;
 use App\Services\AgentIdentity;
 use App\Services\AvatarService;
+use App\Services\SmsGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -236,40 +236,33 @@ class AuthController extends Controller
 
     public function agent(string $slug): JsonResponse
     {
-        $agents = $this->directoryAgents();
-        $selected = $agents->first(fn ($agent) => $agent->slug === $slug || (string) $agent->id === $slug);
-        abort_unless($selected, 404);
-        $group = AgentIdentity::groups($agents)->first(fn ($group) => $group->contains('id', $selected->id));
+        $entry = AgentIdentity::directoryEntry($slug);
+        abort_unless($entry, 404);
 
-        return response()->json(AgentIdentity::profile($group));
-    }
-
-    private function directoryAgents()
-    {
-        return User::where('role', 'agent')->where('is_blocked', false)
-            ->withCount(['properties' => fn ($query) => $query->where('status', '!=', 'inactive')])->orderBy('id')->get();
+        return response()->json($entry['profile']);
     }
 
     public function agents(Request $request): JsonResponse
     {
-        $profiles = AgentIdentity::groups($this->directoryAgents())
-            ->filter(function ($group) use ($request) {
+        $profiles = collect(AgentIdentity::directory())
+            ->filter(function ($entry) use ($request) {
+                $members = collect($entry['members']);
                 foreach (['state', 'district', 'suburb'] as $field) {
-                    if ($request->filled($field) && ! $group->contains(fn ($agent) => $field === 'state'
-                        ? strcasecmp($agent->{$field} ?? '', $request->input($field)) === 0
-                        : str_contains(mb_strtolower($agent->{$field} ?? ''), mb_strtolower($request->input($field))))) {
+                    if ($request->filled($field) && ! $members->contains(fn ($agent) => $field === 'state'
+                        ? strcasecmp($agent[$field] ?? '', $request->input($field)) === 0
+                        : str_contains(mb_strtolower($agent[$field] ?? ''), mb_strtolower($request->input($field))))) {
                         return false;
                     }
                 }
                 if ($request->filled('search')) {
                     $search = mb_strtolower(trim($request->input('search')));
 
-                    return $group->contains(fn ($agent) => collect(['name', 'suburb', 'district', 'state', 'postcode'])
-                        ->contains(fn ($field) => str_contains(mb_strtolower($agent->{$field} ?? ''), $search)));
+                    return $members->contains(fn ($agent) => collect(['name', 'suburb', 'district', 'state', 'postcode'])
+                        ->contains(fn ($field) => str_contains(mb_strtolower($agent[$field] ?? ''), $search)));
                 }
 
                 return true;
-            })->map(fn ($group) => AgentIdentity::profile($group))->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+            })->pluck('profile')->values();
         $perPage = max(1, min((int) $request->input('per_page', 24), 100));
         $page = max(1, (int) $request->input('page', 1));
 
@@ -306,21 +299,14 @@ class AuthController extends Controller
 
         Log::info('phone-otp generated', ['to' => $sendTo, 'otp' => $otp]);
 
-        // TLS verification is skipped only on local dev boxes that lack a CA bundle.
-        $smsResponse = Http::withOptions(['verify' => ! app()->isLocal()])->post('https://app.notify.lk/api/v1/send', [
-            'user_id' => config('services.notify_lk.user_id'),
-            'api_key' => config('services.notify_lk.api_key'),
-            'sender_id' => config('services.notify_lk.service_id'),
-            'to' => $sendTo,
-            'message' => "Your Greenbrick.net login code is: {$otp}. Valid for 10 minutes.",
-        ]);
-
-        $smsFailed = $smsResponse->failed() || ($smsResponse->json('status') !== 'success');
+        $sms = SmsGateway::send($sendTo, "Your Greenbrick.net login code is: {$otp}. Valid for 10 minutes.");
+        $smsFailed = ! $sms['ok'];
 
         if ($smsFailed) {
-            Log::error('notify.lk send failed', [
-                'status' => $smsResponse->status(),
-                'body' => $smsResponse->body(),
+            Log::error('SMS send failed', [
+                'gateway' => $sms['gateway'],
+                'status' => $sms['status'],
+                'body' => $sms['body'],
                 'to' => $sendTo,
             ]);
 
