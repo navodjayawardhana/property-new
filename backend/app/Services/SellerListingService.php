@@ -158,19 +158,13 @@ class SellerListingService
             . "is live at {$priceText}. View it: {$listingUrl} "
             . "Login to manage it: {$signinUrl} — {$loginId} / Password: {$plainPassword}";
 
-        // TLS verification is skipped only on local dev boxes that lack a CA bundle.
-        $smsResponse = Http::withOptions(['verify' => ! app()->isLocal()])->post('https://app.notify.lk/api/v1/send', [
-            'user_id'   => config('services.notify_lk.user_id'),
-            'api_key'   => config('services.notify_lk.api_key'),
-            'sender_id' => config('services.notify_lk.service_id'),
-            'to'        => $sendTo,
-            'message'   => $message,
-        ]);
+        $sms = SmsGateway::send($sendTo, $message);
 
-        if ($smsResponse->failed() || $smsResponse->json('status') !== 'success') {
-            Log::error('notify.lk welcome SMS failed', [
-                'status' => $smsResponse->status(),
-                'body'   => $smsResponse->body(),
+        if (! $sms['ok']) {
+            Log::error('Welcome SMS failed', [
+                'gateway' => $sms['gateway'],
+                'status' => $sms['status'],
+                'body'   => $sms['body'],
                 'to'     => $sendTo,
             ]);
         }
