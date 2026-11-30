@@ -98,7 +98,7 @@ export default function HomePageClient({
         <div className="relative rounded-2xl overflow-hidden bg-[#052e16] px-8 py-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <Image
             src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=1200&q=80"
-            alt=""
+            alt="Home loan and property financing options in Sri Lanka"
             fill
             sizes="(max-width: 1280px) 100vw, 1280px"
             loading="lazy"
@@ -228,6 +228,67 @@ export default function HomePageClient({
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Sri Lanka Real Estate Overview */}
+      <section className="border-t border-gray-100 bg-white py-12">
+        <div className="max-w-7xl mx-auto px-4 w-full">
+          <div className="max-w-3xl mb-8">
+            <p className="text-xs font-bold text-[#16a34a] uppercase tracking-widest mb-1">
+              Sri Lanka Real Estate Marketplace
+            </p>
+            <h2 className="text-2xl font-black text-gray-900">
+              Buy, Rent &amp; Invest in Property Across Sri Lanka
+            </h2>
+            <p className="text-sm text-gray-600 mt-3 leading-relaxed">
+              Greenbricks connects property buyers, tenants, landlords, sellers, and real estate agents across all 25 districts of Sri Lanka. Whether you are searching for family houses for sale in Colombo, modern apartments for rent in Gampaha, hill-country homes in Kandy, or coastal land and villas in Galle, you can compare verified listings, explore neighbourhood guides, and contact local property professionals directly.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="border border-gray-200 rounded-xl p-6 bg-gray-50/50">
+              <h3 className="text-base font-bold text-gray-900 mb-2">
+                Houses, Apartments &amp; Land for Sale
+              </h3>
+              <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                Browse residential properties, luxury villas, brand-new apartment developments, and residential or agricultural land for sale in Sri Lanka. Filter listings by district, price in LKR, bedrooms, and land size to find the right home or long-term real estate investment.
+              </p>
+              <div className="flex flex-wrap gap-3 text-xs font-semibold text-[#16a34a]">
+                <Link href="/buy" className="hover:underline">All properties for sale</Link>
+                <Link href="/buy/colombo" className="hover:underline">Colombo sales</Link>
+                <Link href="/new-homes" className="hover:underline">New homes</Link>
+              </div>
+            </div>
+
+            <div className="border border-gray-200 rounded-xl p-6 bg-gray-50/50">
+              <h3 className="text-base font-bold text-gray-900 mb-2">
+                Houses, Annexes &amp; Commercial Rentals
+              </h3>
+              <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                Find houses for rent, furnished apartments, annexes, office spaces, and retail premises across Western, Central, Southern, and other provinces. Compare monthly rentals and send direct property enquiries to landlords and agencies without middleman delays.
+              </p>
+              <div className="flex flex-wrap gap-3 text-xs font-semibold text-[#16a34a]">
+                <Link href="/rent" className="hover:underline">All rentals</Link>
+                <Link href="/rent/colombo" className="hover:underline">Colombo rentals</Link>
+                <Link href="/commercial" className="hover:underline">Commercial property</Link>
+              </div>
+            </div>
+
+            <div className="border border-gray-200 rounded-xl p-6 bg-gray-50/50">
+              <h3 className="text-base font-bold text-gray-900 mb-2">
+                Real Estate Agents &amp; Home Loan Tools
+              </h3>
+              <p className="text-sm text-gray-600 leading-relaxed mb-3">
+                Work with local real estate agents in Sri Lanka who know district pricing, legal documentation, and neighbourhood demand. Plan your budget with our Sri Lanka mortgage calculator, compare indicative bank housing loan rates, and stay updated with local property news.
+              </p>
+              <div className="flex flex-wrap gap-3 text-xs font-semibold text-[#16a34a]">
+                <Link href="/agents" className="hover:underline">Real estate agents</Link>
+                <Link href="/home-loans" className="hover:underline">Home loan rates</Link>
+                <Link href="/tools/mortgage-calculator" className="hover:underline">Mortgage calculator</Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -68,7 +68,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@graph": [
                 {
-                  "@type": "Organization",
+                  "@type": ["Organization", "LocalBusiness"],
                   "@id": "https://greenbrickz.com/#organization",
                   "name": "Greenbricks",
                   "description": "Sri Lanka's real estate marketplace connecting property buyers, renters, landlords, sellers, and agents across all 25 districts.",

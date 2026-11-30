@@ -29,7 +29,7 @@ const suggestions     = [
 
 const QUICK_LINKS = [
   { label: "Colombo Properties", href: "/buy/colombo" },
-  { label: "Houses for Sale", href: "/buy?property_type=House" },
+  { label: "Buy Property", href: "/buy" },
   { label: "Homes for Rent", href: "/rent" },
   { label: "All 25 Districts", href: "/sitemap-page" },
 ];
@@ -212,7 +212,12 @@ export default function SearchHero({ defaultTab = "Buy", title }: Props) {
   }, []);
 
   const [current, setCurrent] = useState(0);
+  const [visitedSlides, setVisitedSlides] = useState<number[]>([0]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    setVisitedSlides((prev) => (prev.includes(current) ? prev : [...prev, current]));
+  }, [current]);
 
   const startTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -315,27 +320,32 @@ export default function SearchHero({ defaultTab = "Buy", title }: Props) {
       <section className="relative w-full h-screen min-h-[600px] overflow-hidden">
         <h1 className="sr-only">{title ?? "Search Properties in Sri Lanka — Buy, Rent & Sell"}</h1>
 
-        {/* Slides */}
-        {slides.map((slide, i) => (
-          <div key={i}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${i === current ? "opacity-100" : "opacity-0"}`}>
-            {slide.type === "video" ? (
-              <video autoPlay muted loop playsInline className="w-full h-full object-cover" src={slide.src} />
-            ) : (
-              <Image
-                src={slide.src}
-                alt={slide.label || "Property in Sri Lanka"}
-                fill
-                sizes="100vw"
-                // First slide is the LCP element on every page using this hero.
-                priority={i === 0}
-                loading={i === 0 ? undefined : "lazy"}
-                className="object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
-          </div>
-        ))}
+        {/* Slides — mount only active & previously visited slides to minimize initial payload */}
+        {slides.map((slide, i) => {
+          const shouldRenderMedia = i === current || visitedSlides.includes(i);
+          return (
+            <div key={i}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${i === current ? "opacity-100" : "opacity-0"}`}>
+              {shouldRenderMedia && (
+                slide.type === "video" ? (
+                  <video autoPlay muted loop playsInline className="w-full h-full object-cover" src={slide.src} />
+                ) : (
+                  <Image
+                    src={slide.src}
+                    alt={slide.label || "Property in Sri Lanka"}
+                    fill
+                    sizes="100vw"
+                    // First slide is the LCP element on every page using this hero.
+                    priority={i === 0}
+                    loading={i === 0 ? undefined : "lazy"}
+                    className="object-cover"
+                  />
+                )
+              )}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
+            </div>
+          );
+        })}
 
         {/* Center content — headline + search together */}
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
