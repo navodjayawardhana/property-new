@@ -7,10 +7,15 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
 
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
+
   images: {
     // Serve modern formats to browsers that accept them — cuts listing/hero
     // image weight substantially versus the original JPEG/PNG.
     formats: ["image/avif", "image/webp"],
+    deviceSizes: [480, 640, 750, 828, 1080, 1200, 1600, 1920],
     // Keep optimised variants at the edge for 31 days instead of re-encoding.
     minimumCacheTTL: 2678400,
     remotePatterns: [

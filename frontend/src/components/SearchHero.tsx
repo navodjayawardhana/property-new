@@ -199,16 +199,19 @@ export default function SearchHero({ defaultTab = "Buy", title }: Props) {
   const [slides, setSlides] = useState<SlideItem[]>(SLIDES);
 
   useEffect(() => {
-    slidesApi.list().then((data: Slide[]) => {
-      if (data.length > 0) {
-        setSlides(data.map((s) => ({
-          type: s.media_type,
-          src: s.media_url,
-          label: s.title ?? "",
-          sub: s.subtitle ?? "",
-        })));
-      }
-    }).catch(() => {});
+    const timer = setTimeout(() => {
+      slidesApi.list().then((data: Slide[]) => {
+        if (data.length > 0) {
+          setSlides(data.map((s) => ({
+            type: s.media_type,
+            src: s.media_url,
+            label: s.title ?? "",
+            sub: s.subtitle ?? "",
+          })));
+        }
+      }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   const [current, setCurrent] = useState(0);
@@ -335,8 +338,10 @@ export default function SearchHero({ defaultTab = "Buy", title }: Props) {
                     alt={slide.label || "Property in Sri Lanka"}
                     fill
                     sizes="100vw"
+                    quality={60}
                     // First slide is the LCP element on every page using this hero.
                     priority={i === 0}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     loading={i === 0 ? undefined : "lazy"}
                     className="object-cover"
                   />
