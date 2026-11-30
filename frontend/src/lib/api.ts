@@ -400,6 +400,9 @@ export type Agent = {
   twitter: string | null;
   website: string | null;
 
+  // Other names the same agent is listed under
+  aliases?: string[];
+
   // All agent/user IDs belonging to the same company
   user_ids?: number[];
 
