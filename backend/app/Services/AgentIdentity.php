@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 
 class AgentIdentity
 {
-    public const DIRECTORY_CACHE_KEY = 'agents.directory.v1';
+    public const DIRECTORY_CACHE_KEY = 'agents.directory.v2';
 
     // Grouping every agent account is expensive, so the public directory is built once and reused for a few minutes.
     // Each entry: the public profile plus the searchable fields of every account merged into it.
@@ -80,6 +80,20 @@ class AgentIdentity
         return strlen($short) >= 8 && strlen($long) <= 255 && levenshtein($short, $long) <= 2;
     }
 
+    // Business names (not personal names or generic labels) identify one company even across branch phone numbers.
+    public static function isCompanyName(?string $name): bool
+    {
+        return (bool) preg_match('/\b(realtors?|realty|real estate|estates?|propert(y|ies)|pvt|private|ltd|limited|lands?|homes|developers?|developments?|constructions?|investments?|group|holdings?|residenc(y|ies|e|es)|housing|apartments?|villas?|builders?|associates?|company|enterprises?|ventures?|consultants?|agents?|agency)\b|\.lk\b/iu', self::displayName($name));
+    }
+
+    // Last nine digits, so 0763607373, +94 76 360 7373 and 763607373 are one number.
+    public static function groupingPhone(User $user): string
+    {
+        $phone = self::phone($user);
+
+        return strlen($phone) >= 9 ? substr($phone, -9) : $phone;
+    }
+
     public static function email(User $user): string
     {
         return mb_strtolower(trim($user->email ?? ''));
@@ -109,7 +123,7 @@ class AgentIdentity
         ];
     }
 
-    // Contact evidence is required; names alone never establish identity.
+    // Personal names need matching contact evidence; only business names group on the name alone.
     public static function groups(Collection $agents): Collection
     {
         $parents = [];
@@ -136,7 +150,7 @@ class AgentIdentity
         // Same contact + near-identical name (quotes, punctuation, ".lk", plural) is the same agent.
         $contacts = [];
         foreach ($agents->sortBy('id') as $agent) {
-            foreach (array_filter(['e:'.self::email($agent), 'p:'.self::phone($agent)], fn ($key) => strlen($key) > 2) as $contact) {
+            foreach (array_filter(['e:'.self::email($agent), 'p:'.self::groupingPhone($agent)], fn ($key) => strlen($key) > 2) as $contact) {
                 foreach ($contacts[$contact] ?? [] as $other) {
                     if ($root($agent->id) !== $root($other->id) && self::sameAgentName($agent->name, $other->name)) {
                         $left = $root($agent->id);
@@ -145,6 +159,21 @@ class AgentIdentity
                     }
                 }
                 $contacts[$contact][] = $agent;
+            }
+        }
+
+        // The same company name is one company, even when each branch or staff member lists a different number.
+        $companies = [];
+        foreach ($agents->sortBy('id') as $agent) {
+            if (! self::isCompanyName($agent->name) || ($name = self::looseName($agent->name)) === '') {
+                continue;
+            }
+            if (isset($companies[$name])) {
+                $left = $root($agent->id);
+                $right = $root($companies[$name]);
+                $parents[max($left, $right)] = min($left, $right);
+            } else {
+                $companies[$name] = $agent->id;
             }
         }
 
