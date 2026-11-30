@@ -89,6 +89,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_blocked' => 'boolean',
+            'listing_reminder_sent_at' => 'datetime',
         ];
     }
 

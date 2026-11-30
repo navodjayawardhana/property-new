@@ -55,6 +55,11 @@ return [
         'service_id' => env('NOTIFY_LK_SERVICE_ID'),
     ],
 
+    // Monthly SMS to customers whose ads were posted by staff (sms:listing-reminders).
+    'listing_reminder' => [
+        'enabled' => env('LISTING_REMINDER_SMS_ENABLED', false),
+    ],
+
     'payhere' => [
         'merchant_id'     => env('PAYHERE_MERCHANT_ID'),
         'merchant_secret' => env('PAYHERE_MERCHANT_SECRET'),
