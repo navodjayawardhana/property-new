@@ -41,15 +41,17 @@ function absoluteUrl(raw?: string | null): string {
 
 function buildPropertyTitle(property: Property): string {
   const headline = (property.title || property.address || 'Property Listing').trim();
+  const refTag = `#${property.id}`;
   const priceText = formatPrice(property);
-  const full = `${headline} - ${priceText} | Greenbricks`;
+  const full = `${headline} (${refTag}) - ${priceText} | Greenbricks`;
   if (full.length <= 65) return full;
 
-  const withHeadlineOnly = `${headline} | Greenbricks`;
-  if (withHeadlineOnly.length <= 65) return withHeadlineOnly;
+  const withRef = `${headline} (${refTag}) | Greenbricks`;
+  if (withRef.length <= 65) return withRef;
 
-  const maxLen = 65 - ' | Greenbricks'.length - 1;
-  return `${headline.slice(0, maxLen).trimEnd()}… | Greenbricks`;
+  const suffix = ` (${refTag}) | Greenbricks`;
+  const maxLen = Math.max(12, 65 - suffix.length - 1);
+  return `${headline.slice(0, maxLen).trimEnd()}…${suffix}`;
 }
 
 function buildPropertyDescription(property: Property): string {
@@ -70,7 +72,7 @@ function buildPropertyDescription(property: Property): string {
     .filter(Boolean)
     .join(', ');
   const label = (property.title || property.address || property.property_type).trim();
-  const base = `${label} — ${property.property_type} ${verb} in ${loc} at ${priceText}${specs ? ` (${specs})` : ''}.`;
+  const base = `Ref #${property.id}: ${label} — ${property.property_type} ${verb} in ${loc} at ${priceText}${specs ? ` (${specs})` : ''}.`;
   const cleanDesc = (property.description || '').replace(/\s+/g, ' ').trim();
   const combined = cleanDesc ? `${base} ${cleanDesc}` : `${base} View photos and details on Greenbricks.`;
   return combined.length <= 158 ? combined : `${combined.slice(0, 155).trimEnd()}...`;
@@ -182,7 +184,7 @@ function listingSchema(property: Property) {
       priceCurrency: 'LKR',
       availability: isSold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
       ...(property.agency_name?.trim()
-        ? { seller: { '@type': 'RealEstateAgent', name: property.agency_name.trim() } }
+        ? { seller: { '@type': 'Organization', name: property.agency_name.trim() } }
         : {}),
     },
   };

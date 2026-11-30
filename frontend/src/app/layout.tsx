@@ -74,6 +74,7 @@ export default function RootLayout({
                   "name": "Greenbricks",
                   "description": "Sri Lanka's real estate marketplace connecting property buyers, renters, landlords, sellers, and agents across all 25 districts.",
                   "url": "https://greenbrickz.com",
+                  "image": "https://greenbrickz.com/GreenBricksLogo.png",
                   "logo": {
                     "@type": "ImageObject",
                     "url": "https://greenbrickz.com/GreenBricksLogo.png",

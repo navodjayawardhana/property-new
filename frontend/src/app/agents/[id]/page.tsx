@@ -111,7 +111,7 @@ function agentSchema(agent: Agent) {
     url,
     name: agent.name,
     ...(agent.bio ? { description: agent.bio } : {}),
-    ...(agent.avatar ? { image: absoluteUrl(agent.avatar) } : {}),
+    image: absoluteUrl(agent.avatar),
     ...(agent.email ? { email: agent.email } : {}),
     ...(agent.phone ? { telephone: agent.phone } : {}),
     ...(socials.length > 0 ? { sameAs: socials } : {}),
