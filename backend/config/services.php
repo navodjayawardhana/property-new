@@ -41,6 +41,14 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    // Primary SMS gateway. When user_id/api_key are empty the app falls back to notify_lk below.
+    'smslenz' => [
+        'base_url'  => env('SMSLENZ_BASE_URL', 'https://smslenz.lk/api'),
+        'user_id'   => env('SMSLENZ_USER_ID'),
+        'api_key'   => env('SMSLENZ_API_KEY'),
+        'sender_id' => env('SMSLENZ_SENDER_ID', 'SMSlenzDEMO'),
+    ],
+
     'notify_lk' => [
         'user_id'    => env('NOTIFY_LK_USER_ID'),
         'api_key'    => env('NOTIFY_LK_API_KEY'),

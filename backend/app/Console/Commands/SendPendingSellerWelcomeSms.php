@@ -122,29 +122,24 @@ class SendPendingSellerWelcomeSms extends Command
                 continue;
             }
 
-            // Send SMS via notify.lk
+            // Send SMS via the configured gateway
             try {
-                $smsResponse = Http::withOptions(['verify' => ! app()->isLocal()])->post('https://app.notify.lk/api/v1/send', [
-                    'user_id'   => config('services.notify_lk.user_id'),
-                    'api_key'   => config('services.notify_lk.api_key'),
-                    'sender_id' => config('services.notify_lk.service_id'),
-                    'to'        => $sendTo,
-                    'message'   => $message,
-                ]);
+                $sms = \App\Services\SmsGateway::send($sendTo, $message);
 
-                if ($smsResponse->successful() && $smsResponse->json('status') === 'success') {
+                if ($sms['ok']) {
                     $successCount++;
                 } else {
                     $failedCount++;
-                    Log::error("notify.lk bulk SMS failed for property #{$property->id}", [
-                        'status' => $smsResponse->status(),
-                        'body'   => $smsResponse->body(),
+                    Log::error("Bulk SMS failed for property #{$property->id}", [
+                        'gateway' => $sms['gateway'],
+                        'status' => $sms['status'],
+                        'body'   => $sms['body'],
                         'to'     => $sendTo,
                     ]);
                 }
             } catch (\Throwable $e) {
                 $failedCount++;
-                Log::error("notify.lk bulk SMS exception for property #{$property->id}: " . $e->getMessage());
+                Log::error("Bulk SMS exception for property #{$property->id}: " . $e->getMessage());
             }
 
             // 100ms pause to respect gateway throughput/rate-limits

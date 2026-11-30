@@ -7,11 +7,11 @@ use App\Mail\OtpNotification;
 use App\Models\User;
 use App\Services\AgentIdentity;
 use App\Services\AvatarService;
+use App\Services\SmsGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -299,21 +299,14 @@ class AuthController extends Controller
 
         Log::info('phone-otp generated', ['to' => $sendTo, 'otp' => $otp]);
 
-        // TLS verification is skipped only on local dev boxes that lack a CA bundle.
-        $smsResponse = Http::withOptions(['verify' => ! app()->isLocal()])->post('https://app.notify.lk/api/v1/send', [
-            'user_id' => config('services.notify_lk.user_id'),
-            'api_key' => config('services.notify_lk.api_key'),
-            'sender_id' => config('services.notify_lk.service_id'),
-            'to' => $sendTo,
-            'message' => "Your Greenbrick.net login code is: {$otp}. Valid for 10 minutes.",
-        ]);
-
-        $smsFailed = $smsResponse->failed() || ($smsResponse->json('status') !== 'success');
+        $sms = SmsGateway::send($sendTo, "Your Greenbrick.net login code is: {$otp}. Valid for 10 minutes.");
+        $smsFailed = ! $sms['ok'];
 
         if ($smsFailed) {
-            Log::error('notify.lk send failed', [
-                'status' => $smsResponse->status(),
-                'body' => $smsResponse->body(),
+            Log::error('SMS send failed', [
+                'gateway' => $sms['gateway'],
+                'status' => $sms['status'],
+                'body' => $sms['body'],
                 'to' => $sendTo,
             ]);
 
