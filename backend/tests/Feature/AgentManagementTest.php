@@ -68,6 +68,21 @@ class AgentManagementTest extends TestCase
         $this->getJson('/api/agents')->assertOk()->assertJsonPath('total', 2);
     }
 
+    public function test_name_variants_sharing_a_contact_show_as_one_agent_with_aliases(): void
+    {
+        $primary = $this->agent(['name' => 'AA Real Estate Agents', 'phone' => '0777272552']);
+        $quoted = $this->agent(['name' => '"AA Real Estate Agents"', 'phone' => '0777272552']);
+        $domain = $this->agent(['name' => "'AA Real Estate Agents.lk'", 'phone' => '+94 77 727 2552']);
+        $this->agent(['name' => '. AA Real Estate Agents .', 'phone' => '0777272552']);
+        $this->agent(['name' => 'Other Realty', 'phone' => '0777272552']);
+        $this->listing($primary);
+        $this->listing($domain);
+        $this->getJson('/api/agents')->assertOk()->assertJsonPath('total', 2)
+            ->assertJsonPath('data.0.id', $primary->id)->assertJsonPath('data.0.name', 'AA Real Estate Agents')
+            ->assertJsonPath('data.0.aliases', ['AA Real Estate Agents.lk'])->assertJsonPath('data.0.properties_count', 2);
+        $this->getJson('/api/agents/'.$quoted->id)->assertOk()->assertJsonPath('id', $primary->id)->assertJsonCount(4, 'user_ids');
+    }
+
     public function test_legacy_group_keeps_locations_counts_and_properties_after_filtering(): void
     {
         $primary = $this->agent(['name' => 'Example Company', 'phone' => '0771234567', 'district' => 'Colombo', 'state' => 'Western']);
