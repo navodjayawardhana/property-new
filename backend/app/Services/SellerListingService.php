@@ -31,7 +31,7 @@ class SellerListingService
         } else {
             $sellerData = $request->validate([
                 'seller_name'     => 'required|string|max:255',
-                'seller_email'    => 'nullable|email|unique:users,email',
+                'seller_email'    => 'nullable|email',
                 'seller_phone'    => 'nullable|string|max:20',
                 'seller_role'     => 'nullable|in:buyer,seller,agent',
                 'seller_country'  => 'nullable|string|max:100',
@@ -39,8 +39,14 @@ class SellerListingService
                 'seller_district' => 'nullable|string|max:100',
                 'seller_suburb'   => 'nullable|string|max:100',
             ]);
-            $plainPassword = Str::password(12);
-            $newAccountCreated = true;
+            // Staff often re-enter an agent who already has an account. Add the listing to
+            // that account instead of rejecting the form.
+            $seller = ($sellerData['seller_role'] ?? 'seller') === 'agent' ? $this->existingAgent($sellerData) : null;
+            if (! $seller) {
+                $request->validate(['seller_email' => 'nullable|email|unique:users,email']);
+                $plainPassword = Str::password(12);
+                $newAccountCreated = true;
+            }
         }
 
         $validated = $request->validate([
@@ -120,6 +126,22 @@ class SellerListingService
             'seller'             => $seller,
             'temporary_password' => $newAccountCreated ? $plainPassword : null,
         ];
+    }
+
+    // The agent account with the same name and the same phone or email, if there is one.
+    private function existingAgent(array $sellerData): ?User
+    {
+        $keys = array_filter(AgentIdentity::keys(new User([
+            'name'  => preg_replace('/\s+/u', ' ', trim($sellerData['seller_name'])),
+            'email' => $sellerData['seller_email'] ?? null,
+            'phone' => $sellerData['seller_phone'] ?? null,
+        ])));
+        if (! $keys) {
+            return null;
+        }
+
+        return User::where('role', 'agent')->orderBy('id')->get()
+            ->first(fn (User $agent) => (bool) array_intersect($keys, array_filter(AgentIdentity::keys($agent))));
     }
 
     private function normalizePhone(string $phone): string
