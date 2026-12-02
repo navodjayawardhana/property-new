@@ -1389,24 +1389,27 @@ function PropertiesTab({ token }: { token: string }) {
                   const thumb = p.images?.[0]?.url;
                   return (
                     <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
+                      <td className="px-5 py-3.5 max-w-[16rem] lg:max-w-[22rem]">
+                        <div className="flex items-center gap-3 min-w-0">
                           <div className="w-12 h-10 rounded-lg overflow-hidden bg-gray-100 shrink-0">
                             {thumb ? <img src={thumb} alt={p.title} className="w-full h-full object-cover" /> :
                               <div className="w-full h-full flex items-center justify-center text-gray-300"><Home size={16} /></div>}
                           </div>
                           <div className="min-w-0">
                             <Link href={`/property/${p.id}`} target="_blank"
-                              className="font-semibold text-gray-900 text-sm hover:text-[#16a34a] transition-colors line-clamp-1">{p.title}</Link>
-                            <p className="text-xs text-gray-400">{p.suburb}, {p.state}</p>
+                              className="font-semibold text-gray-900 text-sm hover:text-[#16a34a] transition-colors block truncate" title={p.title}>{p.title}</Link>
+                            <p className="text-xs text-gray-400 truncate">{p.suburb}, {p.state}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 hidden md:table-cell">
+                      <td className="px-4 py-3.5 hidden md:table-cell max-w-[12rem]">
                         {p.user && (
-                          <div className="flex items-center gap-2">
-                            <Avatar name={p.user.name} avatar={p.user.avatar} size="xs" />
-                            <span className="text-xs text-gray-600">{p.user.name}{p.user.phone ? ` · ${p.user.phone}` : ""}</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="shrink-0"><Avatar name={p.user.name} avatar={p.user.avatar} size="xs" /></div>
+                            <div className="min-w-0">
+                              <p className="text-xs text-gray-600 truncate" title={p.user.name}>{p.user.name}</p>
+                              {p.user.phone && <p className="text-xs text-gray-400 whitespace-nowrap">{p.user.phone}</p>}
+                            </div>
                           </div>
                         )}
                       </td>
@@ -1428,10 +1431,10 @@ function PropertiesTab({ token }: { token: string }) {
                           {p.is_featured ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                         </button>
                       </td>
-                      <td className="px-4 py-3.5 hidden lg:table-cell text-sm font-semibold text-gray-700">
+                      <td className="px-4 py-3.5 hidden lg:table-cell text-sm font-semibold text-gray-700 whitespace-nowrap">
                         {fmtPrice(p.price)}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
                           <Link href={`/property/${p.id}`} target="_blank"
                             className="text-gray-400 hover:text-[#16a34a] transition-colors p-1.5 hover:bg-blue-50 rounded-lg">
