@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -250,17 +251,32 @@ class AgentManagementTest extends TestCase
         $this->getJson('/api/agents')->assertJsonPath('total', 1);
     }
 
-    public function test_admin_adds_multiple_listings_to_existing_agent_and_duplicate_new_account_rolls_back(): void
+    public function test_admin_adds_multiple_listings_to_existing_agent_and_reentered_agent_reuses_the_account(): void
     {
+        Http::fake();
         Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
         $agent = $this->agent(['name' => 'Company', 'phone' => '0771234567']);
         $payload = ['seller_mode' => 'existing', 'seller_id' => $agent->id, 'title' => 'House', 'price' => 100, 'address' => '1 Main Street', 'suburb' => 'Colombo', 'state' => 'Western', 'beds' => 3, 'baths' => 2, 'cars' => 1, 'property_type' => 'house', 'condition' => 'used', 'category' => 'domestic', 'listing_type' => 'buy', 'description' => 'House for sale'];
         $url = '/api/admin/properties/create-for-seller';
         $this->postJson($url, $payload)->assertCreated()->assertJsonPath('seller.id', $agent->id);
         $this->postJson($url, $payload)->assertCreated()->assertJsonPath('seller.id', $agent->id);
-        $this->postJson($url, array_merge($payload, ['seller_mode' => 'new', 'seller_name' => ' company ', 'seller_email' => 'new@example.com', 'seller_phone' => '+94 77 123 4567', 'seller_role' => 'agent']))->assertUnprocessable();
-        $this->assertSame(2, $agent->properties()->count());
+        $this->postJson($url, array_merge($payload, ['seller_mode' => 'new', 'seller_name' => ' company ', 'seller_email' => 'new@example.com', 'seller_phone' => '+94 77 123 4567', 'seller_role' => 'agent']))
+            ->assertCreated()->assertJsonPath('seller.id', $agent->id)->assertJsonPath('temporary_password', null);
+        $this->assertSame(3, $agent->properties()->count());
         $this->assertDatabaseCount('users', 2);
-        $this->assertDatabaseCount('properties', 2);
+        $this->assertDatabaseCount('properties', 3);
+        Http::assertNothingSent();
+    }
+
+    public function test_admin_can_search_listings_by_owner_phone_in_any_format(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $owner = $this->agent(['name' => 'Company', 'phone' => '+94 77 123 4567']);
+        $this->listing($owner);
+        $this->listing($this->agent(['name' => 'Other', 'phone' => '0719999999']));
+        foreach (['0771234567', '771234567', '+94771234567', 'Company'] as $search) {
+            $this->getJson('/api/admin/properties?search='.urlencode($search))->assertOk()
+                ->assertJsonPath('total', 1)->assertJsonPath('data.0.user.id', $owner->id);
+        }
     }
 }
