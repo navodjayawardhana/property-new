@@ -267,4 +267,16 @@ class AgentManagementTest extends TestCase
         $this->assertDatabaseCount('properties', 3);
         Http::assertNothingSent();
     }
+
+    public function test_admin_can_search_listings_by_owner_phone_in_any_format(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $owner = $this->agent(['name' => 'Company', 'phone' => '+94 77 123 4567']);
+        $this->listing($owner);
+        $this->listing($this->agent(['name' => 'Other', 'phone' => '0719999999']));
+        foreach (['0771234567', '771234567', '+94771234567', 'Company'] as $search) {
+            $this->getJson('/api/admin/properties?search='.urlencode($search))->assertOk()
+                ->assertJsonPath('total', 1)->assertJsonPath('data.0.user.id', $owner->id);
+        }
+    }
 }

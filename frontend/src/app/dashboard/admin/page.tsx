@@ -1307,7 +1307,7 @@ function PropertiesTab({ token }: { token: string }) {
           <Search size={14} className="text-gray-400 shrink-0" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && (setPage(1), load(1, search, statusFilter, typeFilter))}
-            placeholder="Search by title, suburb, address…"
+            placeholder="Search by title, address, owner name or phone…"
             className="flex-1 text-sm outline-none text-gray-800 placeholder-gray-400" />
           {search && <button onClick={() => { setSearch(""); setPage(1); load(1, "", statusFilter, typeFilter); }}><X size={12} className="text-gray-400 hover:text-gray-600" /></button>}
         </div>
@@ -1406,7 +1406,7 @@ function PropertiesTab({ token }: { token: string }) {
                         {p.user && (
                           <div className="flex items-center gap-2">
                             <Avatar name={p.user.name} avatar={p.user.avatar} size="xs" />
-                            <span className="text-xs text-gray-600">{p.user.name}</span>
+                            <span className="text-xs text-gray-600">{p.user.name}{p.user.phone ? ` · ${p.user.phone}` : ""}</span>
                           </div>
                         )}
                       </td>

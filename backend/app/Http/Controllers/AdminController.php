@@ -206,7 +206,7 @@ class AdminController extends Controller
     {
         $this->gate($request);
 
-        $query = Property::with(['images', 'user:id,name,email,avatar'])->latest();
+        $query = Property::with(['images', 'user:id,name,email,phone,avatar'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -231,7 +231,17 @@ class AdminController extends Controller
                 $q->where('title', 'like', "%{$s}%")
                     ->orWhere('suburb', 'like', "%{$s}%")
                     ->orWhere('address', 'like', "%{$s}%")
-                    ->orWhere('state', 'like', "%{$s}%");
+                    ->orWhere('state', 'like', "%{$s}%")
+                    // Owner name, email or phone. A phone matches whether it was saved as 077..., +9477... or 77...
+                    ->orWhereHas('user', function ($uq) use ($s) {
+                        $digits = preg_replace('/^(0094|94|0)/', '', preg_replace('/\D/', '', $s));
+                        $uq->where('name', 'like', "%{$s}%")
+                            ->orWhere('email', 'like', "%{$s}%")
+                            ->orWhere('phone', 'like', "%{$s}%");
+                        if (strlen($digits) >= 4) {
+                            $uq->orWhereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') like ?", ["%{$digits}%"]);
+                        }
+                    });
             });
         }
 
